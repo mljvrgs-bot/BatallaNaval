@@ -64,8 +64,9 @@ class GameSession(
             val cpu = current.players.values.firstOrNull { it.isCpu } ?: return true
             val recovery = current.pendingRecovery
             val result = when {
-                current.phase == GamePhase.BATTLE && current.isTurnOf(cpu.id) ->
-                    engine.executeCpuTurn(current)
+                current.phase == GamePhase.BATTLE &&
+                        current.isTurnOf(cpu.id) ->
+                    engine.executeCpuStep(current)
                 current.phase == GamePhase.NEW_LIFE && recovery != null &&
                     ((recovery.playerId == cpu.id && (!recovery.isActivated || !recovery.recoveredShipPlaced)) ||
                      (recovery.opponentId == cpu.id && recovery.isActivated && !recovery.opponentPlacementConfirmed)) ->

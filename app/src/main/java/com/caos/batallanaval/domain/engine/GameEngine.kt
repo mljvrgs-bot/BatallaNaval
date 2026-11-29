@@ -17,7 +17,9 @@ class GameEngine(
     private val cpu: CpuOpponent =
         CpuOpponent(),
     private val jokerAssignment: JokerAssignmentSystem =
-        JokerAssignmentSystem()
+        JokerAssignmentSystem(),
+    private val cpuStrategy: CpuStrategy =
+        CpuStrategy()
 ) {
 
     fun createLocalGame(
@@ -359,7 +361,8 @@ class GameEngine(
         state: GameState
     ): GameActionResult {
 
-        if (state.mode != GameMode.LOCAL ||
+        if (
+            state.mode != GameMode.LOCAL ||
             state.phase != GamePhase.BATTLE
         ) {
             return failure(
@@ -390,7 +393,63 @@ class GameEngine(
             GameError.TOKEN_UNAVAILABLE
         )
 
-        return execute(state, action)
+        val strategicTarget = cpuStrategy.chooseAttackTarget(
+            state,
+            cpuPlayer.id
+        ) ?: action.target
+
+        return execute(
+            state,
+            action.copy(target = strategicTarget)
+        )
+    }
+
+    fun executeCpuStep(
+        state: GameState
+    ): GameActionResult {
+
+        if (
+            state.mode != GameMode.LOCAL ||
+            state.phase != GamePhase.BATTLE
+        ) {
+            return failure(
+                state,
+                GameError.INVALID_PHASE
+            )
+        }
+
+        val cpuPlayer = state.players.values
+            .firstOrNull { it.isCpu }
+            ?: return failure(
+                state,
+                GameError.INVALID_PLAYER
+            )
+
+        if (!state.isTurnOf(cpuPlayer.id)) {
+            return failure(
+                state,
+                GameError.INVALID_TURN
+            )
+        }
+
+        val mechanic = cpuStrategy.chooseMechanic(
+            state,
+            cpuPlayer.id
+        )
+
+        if (mechanic != null) {
+
+            val result = execute(
+                state,
+                mechanic
+            )
+
+            if (result is GameActionResult.Success) {
+                return result
+            }
+        }
+
+        return executeCpuTurn(state)
     }
 
     fun executeCpuRecovery(
