@@ -257,7 +257,13 @@ class GameEngineTest {
     @Test
     fun attackUpdatesBoardAndResources() {
 
-        val initial = createBattle()
+        val battle = createBattle()
+
+        val player = battle.getPlayer(playerId)!!
+
+        val initial = battle.updatePlayer(
+            player.copy(activeJokers = emptySet())
+        )
 
         val result = success(
             engine.execute(

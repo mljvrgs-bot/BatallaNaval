@@ -15,7 +15,9 @@ class GameEngine(
     private val newLife: NewLifeMechanic =
         NewLifeMechanic(),
     private val cpu: CpuOpponent =
-        CpuOpponent()
+        CpuOpponent(),
+    private val jokerAssignment: JokerAssignmentSystem =
+        JokerAssignmentSystem()
 ) {
 
     fun createLocalGame(
@@ -33,7 +35,9 @@ class GameEngine(
             player = player
         )
 
-        return cpu.prepareCpu(state, games)
+        val prepared = cpu.prepareCpu(state, games)
+
+        return jokerAssignment.assignToPlayers(prepared)
     }
 
     fun createOnlineGame(
@@ -41,11 +45,13 @@ class GameEngine(
         gameId: String
     ): GameState {
 
-        return games.createGame(
+        val state = games.createGame(
             mode = GameMode.ONLINE,
             player = player,
             gameId = gameId
         )
+
+        return jokerAssignment.assignToPlayers(state)
     }
 
     fun joinOnlineGame(
@@ -61,8 +67,10 @@ class GameEngine(
             GameError.INVALID_PLAYER
         )
 
+        val assigned = jokerAssignment.assignToPlayers(updated)
+
         return GameActionResult.Success(
-            state = updated.nextRevision()
+            state = assigned.nextRevision()
         )
     }
 
