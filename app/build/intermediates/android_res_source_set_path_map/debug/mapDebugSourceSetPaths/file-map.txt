@@ -1,0 +1,8 @@
+com.example.navalprotocol.app-pngs-0 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\build\generated\res\pngs\debug
+com.example.navalprotocol.app-updated_navigation_xml-1 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\build\generated\updated_navigation_xml\debug
+com.example.navalprotocol.app-packageDebugResources-2 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
+com.example.navalprotocol.app-packageDebugResources-3 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
+com.example.navalprotocol.app-debug-4 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\build\intermediates\merged_res\debug\mergeDebugResources
+com.example.navalprotocol.app-debug-5 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\src\debug\res
+com.example.navalprotocol.app-main-6 C:\Users\sebas\AndroidStudioProjects\BatallaNaval\app\src\main\res
+gradleHome-0 C:\Users\sebas\.gradle
