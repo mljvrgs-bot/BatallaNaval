@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.example.navalprotocol.AuthValidatorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-08T23:30:33.987Z" hostname="VINOROJO" time="0.131">
-  <properties/>
-  <testcase name="registro exige nombre, correo, contrasena larga y confirmacion igual" classname="com.example.navalprotocol.AuthValidatorTest" time="0.072"/>
-  <testcase name="un correo con formato correcto es valido" classname="com.example.navalprotocol.AuthValidatorTest" time="0.007"/>
-  <testcase name="login rechaza campos vacios y acepta datos correctos" classname="com.example.navalprotocol.AuthValidatorTest" time="0.006"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>
