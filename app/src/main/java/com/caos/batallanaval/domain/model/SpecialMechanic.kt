@@ -22,7 +22,7 @@ enum class SpecialMechanicType(
 
     REPAIR(
         "Reparación",
-        "Elimina un impacto de un barco que no ha sido hundido."
+        "Desplaza un barco para reparar un impacto en uno de sus extremos."
     ),
 
     DOUBLE_TURN(

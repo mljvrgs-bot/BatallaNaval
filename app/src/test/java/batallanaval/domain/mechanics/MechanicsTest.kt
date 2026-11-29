@@ -127,7 +127,7 @@ class MechanicsTest {
         assertEquals(state, result.state)
     }
 
-    @Test fun repairRestoresHealthAndCellState() {
+    @Test fun repairRestoresHealthWithoutRepeatingAttack() {
         val state = battle(SpecialMechanicType.REPAIR)
         val target = Coordinate(0, 0)
         val board = naval.processAttack(state.getBoard(playerId)!!, target).first
@@ -135,8 +135,12 @@ class MechanicsTest {
             SpecialMechanicType.REPAIR, target, "ship_0")).state
         val repaired = result.getBoard(playerId)!!
         assertEquals(5, repaired.getShipById("ship_0")!!.remainingHealth)
-        assertEquals(CellState.SHIP, repaired.getCell(target)!!.state)
-        assertTrue(repaired.canAttack(target))
+        assertEquals(CellState.HIT, repaired.getCell(target)!!.state)
+        assertFalse(repaired.canAttack(target))
+        assertNull(repaired.getCell(target)!!.shipId)
+        assertEquals(CellState.SHIP, repaired.getCell(Coordinate(0, 5))!!.state)
+        assertTrue(repaired.getShipById("ship_0")!!.occupies(Coordinate(0, 5)))
+        assertFalse(repaired.getShipById("ship_0")!!.occupies(target))
         assertEquals(CellState.HIT, board.getCell(target)!!.state)
     }
 
@@ -217,5 +221,52 @@ class MechanicsTest {
         val state = success(newLife.decline(recoveryState(), playerId)).state
         assertEquals(GamePhase.FINISHED, state.phase)
         assertEquals(cpuId, state.winnerId)
+    }
+
+    @Test fun repairRejectsMiddleImpact() {
+        val state = battle(SpecialMechanicType.REPAIR)
+        val target = Coordinate(0, 2)
+        val board = naval.processAttack(state.getBoard(playerId)!!, target).first
+        val updated = state.updateBoard(playerId, board)
+        assertEquals(updated, failure(activate(updated, SpecialMechanicType.REPAIR, target, "ship_0")).state)
+    }
+
+    @Test fun repairRejectsPreviouslyAttackedDestination() {
+        val state = battle(SpecialMechanicType.REPAIR)
+        val target = Coordinate(0, 0)
+        var board = naval.processAttack(state.getBoard(playerId)!!, target).first
+        board = naval.processAttack(board, Coordinate(0, 5)).first
+        val updated = state.updateBoard(playerId, board)
+        val result = failure(activate(updated, SpecialMechanicType.REPAIR, target, "ship_0"))
+        assertEquals(GameError.INVALID_MECHANIC_TARGET, result.error)
+        assertEquals(updated, result.state)
+    }
+
+    @Test fun newLifePreservesOldImpactsWhenFreshPlacementExists() {
+        val original = recoveryState()
+        val last = original.pendingRecovery!!.ship
+        val state = success(activate(original, SpecialMechanicType.NEW_LIFE)).state
+        val board = state.getBoard(playerId)!!
+        assertEquals(original.getBoard(playerId)!!.getAttackedCoordinates().toSet(), board.getAttackedCoordinates().toSet())
+        assertTrue(last.positions.all { !board.canAttack(it) })
+        val oldStart = last.positions.first()
+        assertEquals(GameError.INVALID_PLACEMENT, failure(newLife.recoverShip(state,
+            GameAction.RecoverShip(playerId, oldStart, last.orientation))).error)
+    }
+
+    @Test fun newLifeCanRecoverWhenNoFreshPlacementExists() {
+        val state = recoveryState()
+        val pending = state.pendingRecovery!!
+        val board = state.getBoard(playerId)!!
+        val fullyAttacked = board.copy(grid = board.grid.mapValues { (_, cell) ->
+            if (cell.state == CellState.EMPTY) cell.copy(state = CellState.WATER) else cell
+        })
+        val activated = success(activate(state.updateBoard(playerId, fullyAttacked), SpecialMechanicType.NEW_LIFE)).state
+        val recovered = success(newLife.recoverShip(activated, GameAction.RecoverShip(playerId,
+            pending.ship.positions.first(), pending.ship.orientation))).state
+        val resultBoard = recovered.getBoard(playerId)!!
+        assertEquals(1, resultBoard.remainingShipsCount)
+        assertEquals(pending.ship.size, resultBoard.getAvailableAttackCoordinates().size)
+        assertTrue(resultBoard.getAvailableAttackCoordinates().all { it in pending.ship.positions })
     }
 }

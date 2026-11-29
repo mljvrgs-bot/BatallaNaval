@@ -30,7 +30,7 @@ class NewLifeMechanic(
             state.getOpponentId(playerId) != pending.opponentId) return unavailable(state)
 
         val grid = board.grid.toMutableMap()
-        sunk.positions.forEach { grid[it] = Cell(it) }
+        sunk.positions.forEach { grid[it] = Cell(it, CellState.SUNK_SHIP) }
         val ownBoard = board.copy(grid = grid.toMap(), ships = board.ships.filterNot { it.id == sunk.id })
         val updated = state.updateBoard(playerId, ownBoard)
             .updateBoard(opponent.id, resetOpponentBoard(opponentBoard))
@@ -51,9 +51,22 @@ class NewLifeMechanic(
         val board = state.getBoard(action.playerId) ?: return unavailable(state)
         val ship = prepareRecoveredShip(pending.ship).copy(orientation = action.orientation)
         val positions = placement.calculateCoordinates(action.coordinate, ship.size, ship.orientation)
-        if (board.getShipById(ship.id) != null || positions.any {
-                !board.isValidCoordinate(it) || board.getCell(it)?.state != CellState.EMPTY || board.isOccupied(it)
-            }) return GameActionResult.Failure(state, GameError.INVALID_PLACEMENT)
+        fun isFreshPlacement(cells: List<Coordinate>): Boolean = cells.all {
+            board.isValidCoordinate(it) && board.getCell(it)?.state == CellState.EMPTY && !board.isOccupied(it)
+        }
+        val isOriginalPlacement = positions.toSet() == pending.ship.positions.toSet() &&
+            positions.all { board.getCell(it)?.state == CellState.SUNK_SHIP && !board.isOccupied(it) }
+        // If every fresh placement is blocked, allow the last ship's original cells only.
+        // This is a recovery-specific fallback, not a normal combat repair.
+        val hasFreshPlacement = if (isOriginalPlacement) board.grid.keys.any { start ->
+            Orientation.entries.any { orientation ->
+                isFreshPlacement(placement.calculateCoordinates(start, ship.size, orientation))
+            }
+        } else false
+        if (board.getShipById(ship.id) != null ||
+            (!isFreshPlacement(positions) && !(isOriginalPlacement && !hasFreshPlacement))) {
+            return GameActionResult.Failure(state, GameError.INVALID_PLACEMENT)
+        }
         val recovered = ship.copy(positions = positions)
         val grid = board.grid + positions.associateWith { Cell(it, CellState.SHIP, recovered.id) }
         val updated = state.updateBoard(action.playerId, board.copy(grid = grid, ships = board.ships + recovered))

@@ -139,7 +139,10 @@ class CpuStrategy(
 
         // Buscar alrededor de impactos no hundidos.
         val hitNeighbors = board.grid.values
-            .filter { it.state == CellState.HIT }
+            .filter {
+                it.state == CellState.HIT &&
+                        it.shipId != null
+            }
             .flatMap {
                 it.coordinate.orthogonalNeighbors(board.size)
             }
