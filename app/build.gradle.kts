@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.android)
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -63,9 +64,14 @@ dependencies {
 
 // Recolección de estados Lifecycle-aware
     implementation(libs.androidx.lifecycle.runtime.compose)
-    // Dependencias de Room
-    val roomVersion = "2.6.1"
+
+    // Room
+    val roomVersion = "2.8.4"
+
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
-    annotationProcessor("androidx.room:room-compiler:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
+
+// Serialización de partidas
+    implementation("com.google.code.gson:gson:2.13.2")
 }

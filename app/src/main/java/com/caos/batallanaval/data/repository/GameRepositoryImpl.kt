@@ -1,34 +1,25 @@
 package com.caos.batallanaval.data.repository
 
 import com.caos.batallanaval.data.local.dao.GameStateDao
-import com.caos.batallanaval.data.local.entity.GameStateEntity
+import com.caos.batallanaval.data.local.mapper.GameStateMapper
 import com.caos.batallanaval.domain.model.GameState
 import com.caos.batallanaval.domain.repository.GameRepository
 
 class GameRepositoryImpl(
-    private val dao: GameStateDao? = null
+    private val dao: GameStateDao,
+    private val mapper: GameStateMapper = GameStateMapper()
 ) : GameRepository {
-
     override suspend fun saveGameState(state: GameState) {
-        dao?.saveGame(
-            GameStateEntity(
-                gameId = state.gameId,
-                isLocal = state.isLocal,
-                isPlayerTurn = state.isPlayerTurn,
-                isGameOver = state.isGameOver,
-                winnerId = state.winnerId
-            )
-        )
+        dao.saveGame(mapper.toEntity(state))
     }
 
-    override suspend fun getGameState(gameId: String): GameState? {
-        val entity = dao?.getGameById(gameId) ?: return null
-        return GameState(
-            gameId = entity.gameId,
-            isLocal = entity.isLocal,
-            isPlayerTurn = entity.isPlayerTurn,
-            isGameOver = entity.isGameOver,
-            winnerId = entity.winnerId
-        )
+    override suspend fun getGameState(gameId: String): GameState? =
+        dao.getGameById(gameId)?.let(mapper::toDomain)
+
+    override suspend fun getSavedLocalGames(): List<GameState> =
+        dao.getSavedLocalGames().mapNotNull(mapper::toDomain)
+
+    override suspend fun deleteGameState(gameId: String) {
+        dao.deleteGame(gameId)
     }
 }

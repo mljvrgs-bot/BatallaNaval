@@ -9,5 +9,6 @@ data class GameStateEntity(
     val isLocal: Boolean,
     val isPlayerTurn: Boolean,
     val isGameOver: Boolean,
-    val winnerId: String?
+    val winnerId: String?,
+    val stateJson: String? = null
 )
