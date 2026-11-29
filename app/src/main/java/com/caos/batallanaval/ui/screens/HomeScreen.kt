@@ -1,61 +1,55 @@
 package com.caos.batallanaval.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
+/** Inicio: iniciar partida, ver como jugar y acceder a cuenta y comunidad. */
 @Composable
 fun HomeScreen(
-    onStartGame: () -> Unit,
-    onHowToPlay: () -> Unit
+    onStart: () -> Unit,
+    onHowToPlay: () -> Unit,
+    onProfile: () -> Unit,
+    onLeaderboard: () -> Unit,
+    onSettings: () -> Unit,
+    onNotifications: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF090D16))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "NAVAL PROTOCOL",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF38BDF8),
-            letterSpacing = 2.sp
-        )
-        Text(
-            text = "Tactical Roguelike Combat",
-            fontSize = 14.sp,
-            color = Color(0xFF94A3B8),
-            modifier = Modifier.padding(bottom = 48.dp)
-        )
-
-        Button(
-            onClick = onStartGame,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
-            modifier = Modifier.fillMaxWidth().height(56.dp)
+    Scaffold { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("INICIAR PARTIDA", fontSize = 16.sp, color = Color.White)
-        }
+            Text("NAVAL", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
+            Text("PROTOCOL", style = MaterialTheme.typography.displaySmall)
+            Text(
+                "Batalla naval roguelike",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) { Text("Iniciar") }
+            OutlinedButton(onClick = onHowToPlay, modifier = Modifier.fillMaxWidth()) { Text("Como jugar") }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedButton(
-            onClick = onHowToPlay,
-            modifier = Modifier.fillMaxWidth().height(56.dp)
-        ) {
-            Text("CÓMO JUGAR", fontSize = 16.sp, color = Color(0xFF38BDF8))
+            // Accesos a cuenta y comunidad.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onProfile, modifier = Modifier.weight(1f)) { Text("Perfil") }
+                TextButton(onClick = onLeaderboard, modifier = Modifier.weight(1f)) { Text("Ranking") }
+                TextButton(onClick = onSettings, modifier = Modifier.weight(1f)) { Text("Ajustes") }
+            }
+            TextButton(onClick = onNotifications) { Text("Notificaciones") }
         }
     }
 }

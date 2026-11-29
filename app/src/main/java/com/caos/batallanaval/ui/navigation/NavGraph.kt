@@ -8,11 +8,19 @@ import com.caos.batallanaval.ui.screens.*
 
 @Composable
 fun NavGraph(navController: NavHostController) {
-    NavHost(navController = navController, startDestination = Routes.HOME) {
+    NavHost(navController = navController, startDestination = Routes.LOGIN) {
+
+        // Rutas de cuenta y comunidad (definidas en AccountGraph.kt).
+        accountGraph(navController)
+
         composable(Routes.HOME) {
             HomeScreen(
-                onStartGame = { navController.navigate(Routes.GAME_MODE) },
-                onHowToPlay = { navController.navigate(Routes.HOW_TO_PLAY) }
+                onStart = { navController.navigate(Routes.GAME_MODE) },
+                onHowToPlay = { navController.navigate(Routes.HOW_TO_PLAY) },
+                onProfile = { navController.navigate(Routes.PROFILE) },
+                onLeaderboard = { navController.navigate(Routes.LEADERBOARD) },
+                onSettings = { navController.navigate(Routes.SETTINGS) },
+                onNotifications = { navController.navigate(Routes.NOTIFICATIONS) }
             )
         }
         composable(Routes.HOW_TO_PLAY) {
@@ -25,14 +33,10 @@ fun NavGraph(navController: NavHostController) {
             )
         }
         composable(Routes.INVITE_CODE) {
-            InviteCodeScreen(
-                onConnected = { navController.navigate(Routes.SHIP_PLACEMENT) }
-            )
+            InviteCodeScreen(onConnected = { navController.navigate(Routes.SHIP_PLACEMENT) })
         }
         composable(Routes.SHIP_PLACEMENT) {
-            ShipPlacementScreen(
-                onPlacementComplete = { navController.navigate(Routes.BATTLE) }
-            )
+            ShipPlacementScreen(onPlacementComplete = { navController.navigate(Routes.BATTLE) })
         }
         composable(Routes.BATTLE) {
             BattleScreen(
@@ -42,15 +46,17 @@ fun NavGraph(navController: NavHostController) {
         }
         composable(Routes.NEW_LIFE) {
             NewLifeScreen(
-                recoveredShipName = "Último Barco Destruido",
+                recoveredShipName = "Ultimo Barco Destruido",
                 onAcceptMechanic = { navController.navigate(Routes.SHIP_PLACEMENT) },
                 onDecline = { navController.navigate(Routes.RESULT) }
             )
         }
         composable(Routes.RESULT) {
             ResultScreen(
-                onPlayAgain = { navController.navigate(Routes.GAME_MODE) },
-                onHome = { navController.navigate(Routes.HOME) }
+                // popBackStack vuelve a una pantalla que ya esta en la pila,
+                // asi no se acumulan partidas viejas en el historial.
+                onPlayAgain = { navController.popBackStack(Routes.GAME_MODE, inclusive = false) },
+                onHome = { navController.popBackStack(Routes.HOME, inclusive = false) }
             )
         }
     }

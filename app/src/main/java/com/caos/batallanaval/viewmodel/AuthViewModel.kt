@@ -2,7 +2,7 @@ package com.example.navalprotocol.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.navalprotocol.util.AuthValidator
+import com.caos.batallanaval.util.AuthValidator
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

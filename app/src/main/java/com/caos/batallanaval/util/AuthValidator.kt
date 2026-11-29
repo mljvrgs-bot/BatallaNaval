@@ -1,4 +1,4 @@
-package com.example.navalprotocol.util
+package com.caos.batallanaval.util
 
 /**
  * Reglas de validacion de los formularios de acceso.

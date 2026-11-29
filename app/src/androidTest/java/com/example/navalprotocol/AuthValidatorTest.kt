@@ -1,6 +1,6 @@
-package com.example.navalprotocol
+package com.caos.batallanaval
 
-import com.example.navalprotocol.util.AuthValidator
+import com.caos.batallanaval.util.AuthValidator
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
