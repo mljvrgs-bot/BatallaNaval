@@ -3,59 +3,136 @@ package com.caos.batallanaval.domain.engine
 import com.caos.batallanaval.domain.model.*
 
 sealed class AttackResult {
-    data class Water(val coordinate: Coordinate) : AttackResult()
-    data class Hit(val coordinate: Coordinate, val shipId: String) : AttackResult()
-    data class Sunk(val coordinate: Coordinate, val ship: Ship) : AttackResult()
-    data class Invalid(val reason: String) : AttackResult()
+
+    data class Water(
+        val coordinate: Coordinate
+    ) : AttackResult()
+
+    data class Hit(
+        val coordinate: Coordinate,
+        val shipId: String
+    ) : AttackResult()
+
+    data class Sunk(
+        val coordinate: Coordinate,
+        val ship: Ship
+    ) : AttackResult()
+
+    data class Invalid(
+        val reason: String
+    ) : AttackResult()
 }
 
-class NavalEngine {
+class NavalEngine(
+    private val placementSystem: ShipPlacementSystem =
+        ShipPlacementSystem()
+) {
 
-    fun calculateCoordinates(start: Coordinate, size: Int, orientation: Orientation): List<Coordinate> {
-        return (0 until size).map { i ->
-            if (orientation == Orientation.HORIZONTAL) {
-                Coordinate(start.row, start.col + i)
-            } else {
-                Coordinate(start.row + i, start.col)
-            }
-        }
+    fun calculateCoordinates(
+        start: Coordinate,
+        size: Int,
+        orientation: Orientation
+    ): List<Coordinate> {
+
+        return placementSystem.calculateCoordinates(
+            start,
+            size,
+            orientation
+        )
     }
 
-    fun validateShipPlacement(board: Board, ship: Ship, start: Coordinate): Boolean {
-        val coords = calculateCoordinates(start, ship.type.size, ship.orientation)
-        if (coords.any { it.row < 0 || it.row >= board.size || it.col < 0 || it.col >= board.size }) {
-            return false
-        }
-        val occupied = board.ships.flatMap { it.positions }.toSet()
-        return coords.none { occupied.contains(it) }
+    fun validateShipPlacement(
+        board: Board,
+        ship: Ship,
+        start: Coordinate
+    ): Boolean {
+
+        return placementSystem.canPlaceShip(
+            board,
+            ship,
+            start
+        )
     }
 
-    fun processAttack(targetBoard: Board, targetCoord: Coordinate): Pair<Board, AttackResult> {
-        val cell = targetBoard.grid[targetCoord] ?: return targetBoard to AttackResult.Invalid("Coordenada fuera de límites")
-        if (cell.state == CellState.WATER || cell.state == CellState.HIT || cell.state == CellState.SUNK_SHIP) {
-            return targetBoard to AttackResult.Invalid("Casilla previamente atacada")
+    fun processAttack(
+        targetBoard: Board,
+        targetCoord: Coordinate
+    ): Pair<Board, AttackResult> {
+
+        if (!targetBoard.isValidCoordinate(targetCoord)) {
+            return targetBoard to AttackResult.Invalid(
+                "INVALID_COORDINATE"
+            )
         }
 
-        val targetShip = targetBoard.ships.find { it.positions.contains(targetCoord) }
+        val cell = targetBoard.getCell(targetCoord)
+            ?: return targetBoard to AttackResult.Invalid(
+                "INVALID_COORDINATE"
+            )
 
-        return if (targetShip == null) {
-            val updatedGrid = targetBoard.grid.toMutableMap()
-            updatedGrid[targetCoord] = cell.copy(state = CellState.WATER)
-            targetBoard.copy(grid = updatedGrid) to AttackResult.Water(targetCoord)
-        } else {
-            targetShip.hits.add(targetCoord)
-            val isSunk = targetShip.isSunk
-            val updatedGrid = targetBoard.grid.toMutableMap()
+        if (cell.isAttacked) {
+            return targetBoard to AttackResult.Invalid(
+                "CELL_ALREADY_ATTACKED"
+            )
+        }
 
-            if (isSunk) {
-                targetShip.positions.forEach { pos ->
-                    updatedGrid[pos] = updatedGrid[pos]!!.copy(state = CellState.SUNK_SHIP)
-                }
-                targetBoard.copy(grid = updatedGrid) to AttackResult.Sunk(targetCoord, targetShip)
+        val targetShip = targetBoard.getShipAt(targetCoord)
+        val updatedGrid = targetBoard.grid.toMutableMap()
+
+        if (targetShip == null) {
+
+            updatedGrid[targetCoord] = cell.copy(
+                state = CellState.WATER,
+                shipId = null
+            )
+
+            return targetBoard.copy(
+                grid = updatedGrid.toMap()
+            ) to AttackResult.Water(targetCoord)
+        }
+
+        val updatedShip = targetShip.receiveHit(
+            targetCoord
+        )
+
+        val updatedShips = targetBoard.ships.map { ship ->
+            if (ship.id == updatedShip.id) {
+                updatedShip
             } else {
-                updatedGrid[targetCoord] = cell.copy(state = CellState.HIT)
-                targetBoard.copy(grid = updatedGrid) to AttackResult.Hit(targetCoord, targetShip.id)
+                ship
             }
         }
+
+        if (updatedShip.isSunk) {
+
+            updatedShip.positions.forEach { coordinate ->
+                updatedGrid[coordinate] = Cell(
+                    coordinate = coordinate,
+                    state = CellState.SUNK_SHIP,
+                    shipId = updatedShip.id
+                )
+            }
+
+            return targetBoard.copy(
+                grid = updatedGrid.toMap(),
+                ships = updatedShips
+            ) to AttackResult.Sunk(
+                coordinate = targetCoord,
+                ship = updatedShip
+            )
+        }
+
+        updatedGrid[targetCoord] = cell.copy(
+            state = CellState.HIT,
+            shipId = updatedShip.id
+        )
+
+        return targetBoard.copy(
+            grid = updatedGrid.toMap(),
+            ships = updatedShips
+        ) to AttackResult.Hit(
+            coordinate = targetCoord,
+            shipId = updatedShip.id
+        )
     }
 }

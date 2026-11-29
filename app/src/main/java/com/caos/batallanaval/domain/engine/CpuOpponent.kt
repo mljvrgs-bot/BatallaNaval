@@ -3,52 +3,160 @@ package com.caos.batallanaval.domain.engine
 import com.caos.batallanaval.domain.model.*
 import kotlin.random.Random
 
-class CpuOpponent(private val engine: NavalEngine = NavalEngine()) {
+class CpuOpponent(
+    private val engine: NavalEngine = NavalEngine(),
+    private val random: Random = Random.Default,
+    private val placementSystem: ShipPlacementSystem =
+        ShipPlacementSystem()
+) {
 
     fun generateCpuBoard(): Board {
+
         var board = Board()
-        val types = listOf(
-            ShipType.CARRIER,
-            ShipType.BATTLESIP,
-            ShipType.CRUISER,
-            ShipType.SUBMARINE,
-            ShipType.DESTROYS
-        )
 
-        types.forEachIndexed { index, type ->
-            var placed = false
-            while (!placed) {
-                val orientation = if (Random.nextBoolean()) Orientation.HORIZONTAL else Orientation.VERTICAL
-                val row = Random.nextInt(0, 10)
-                val col = Random.nextInt(0, 10)
-                val start = Coordinate(row, col)
+        ShipType.entries.forEachIndexed { index, type ->
 
-                val tempShip = Ship(id = "cpu_ship_$index", type = type, orientation = orientation)
-                if (engine.validateShipPlacement(board, tempShip, start)) {
-                    val coords = engine.calculateCoordinates(start, type.size, orientation)
-                    val placedShip = tempShip.copy(positions = coords)
+            val candidates = board.grid.keys.flatMap { start ->
 
-                    val updatedGrid = board.grid.toMutableMap()
-                    coords.forEach { c ->
-                        updatedGrid[c] = updatedGrid[c]!!.copy(state = CellState.SHIP, shipId = placedShip.id)
-                    }
+                Orientation.entries.mapNotNull { orientation ->
 
-                    board = board.copy(
-                        grid = updatedGrid,
-                        ships = board.ships + placedShip
+                    val ship = Ship(
+                        id = "cpu_ship_$index",
+                        type = type,
+                        orientation = orientation
                     )
-                    placed = true
+
+                    if (engine.validateShipPlacement(
+                            board,
+                            ship,
+                            start
+                        )
+                    ) {
+                        ship to start
+                    } else {
+                        null
+                    }
                 }
             }
+
+            if (candidates.isEmpty()) {
+                return generateFallbackBoard()
+            }
+
+            val (ship, start) = candidates.random(random)
+
+            board = placementSystem.placeShip(
+                board,
+                ship,
+                start
+            ) ?: return generateFallbackBoard()
         }
+
         return board
     }
 
-    fun getRandomAttackCoordinate(playerBoard: Board): Coordinate {
-        val availableCoords = playerBoard.grid.filterValues {
-            it.state == CellState.EMPTY || it.state == CellState.SHIP
-        }.keys.toList()
+    private fun generateFallbackBoard(): Board {
 
-        return availableCoords[Random.nextInt(availableCoords.size)]
+        var board = Board()
+
+        ShipType.entries.forEachIndexed { index, type ->
+
+            val ship = Ship(
+                id = "cpu_ship_$index",
+                type = type,
+                orientation = Orientation.HORIZONTAL
+            )
+
+            board = checkNotNull(
+                placementSystem.placeShip(
+                    board,
+                    ship,
+                    Coordinate(index, 0)
+                )
+            )
+        }
+
+        return board
+    }
+
+    fun chooseAttackCoordinate(
+        playerBoard: Board
+    ): Coordinate? {
+
+        return playerBoard
+            .getAvailableAttackCoordinates()
+            .randomOrNull(random)
+    }
+
+    fun getRandomAttackCoordinate(
+        playerBoard: Board
+    ): Coordinate {
+
+        return chooseAttackCoordinate(playerBoard)
+            ?: Coordinate(-1, -1)
+    }
+
+    fun prepareCpu(
+        state: GameState,
+        stateSystem: GameStateSystem = GameStateSystem()
+    ): GameState {
+
+        if (state.mode != GameMode.LOCAL ||
+            state.phase != GamePhase.PLACEMENT
+        ) {
+            return state
+        }
+
+        val cpu = state.players.values.firstOrNull {
+            it.isCpu
+        } ?: return state
+
+        if (cpu.isReady) {
+            return state
+        }
+
+        val updatedState = state.updateBoard(
+            cpu.id,
+            generateCpuBoard()
+        )
+
+        return stateSystem.confirmPlacement(
+            updatedState,
+            cpu.id
+        ) ?: state
+    }
+
+    fun createAttackAction(
+        state: GameState,
+        cpuId: String
+    ): GameAction.Attack? {
+
+        val cpu = state.getPlayer(cpuId)
+            ?: return null
+
+        if (!cpu.isCpu || !state.isTurnOf(cpuId)) {
+            return null
+        }
+
+        val opponentBoard = state.getOpponentBoard(cpuId)
+            ?: return null
+
+        val target = chooseAttackCoordinate(opponentBoard)
+            ?: return null
+
+        val token = TurnToken.getAll().firstOrNull { token ->
+
+            cpu.hasToken(token.id) &&
+                    token.getTargetCoordinates(target).any {
+                        opponentBoard.canAttack(it)
+                    }
+
+        } ?: return null
+
+        return GameAction.Attack(
+            playerId = cpuId,
+            tokenId = token.id,
+            target = target
+        )
     }
 }
