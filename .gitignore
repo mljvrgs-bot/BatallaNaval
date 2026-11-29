@@ -1,9 +1,15 @@
-# Archivos generados por Gradle y Android Studio
-.gradle/
-build/
-local.properties
-.idea/
 *.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
 .DS_Store
-captures/
-.cxx/
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
