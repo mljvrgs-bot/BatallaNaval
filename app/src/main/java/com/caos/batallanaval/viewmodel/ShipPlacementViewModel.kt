@@ -1,74 +1,43 @@
 package com.caos.batallanaval.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.caos.batallanaval.domain.engine.CpuOpponent
-import com.caos.batallanaval.domain.engine.NavalEngine
-import com.caos.batallanaval.domain.model.Board
-import com.caos.batallanaval.domain.model.CellState
-import com.caos.batallanaval.domain.model.Coordinate
-import com.caos.batallanaval.domain.model.Orientation
-import com.caos.batallanaval.domain.model.Ship
-import com.caos.batallanaval.domain.model.ShipType
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.lifecycle.viewModelScope
+import com.caos.batallanaval.domain.model.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
-// Alias de tipo para evitar conflictos de sintaxis con mapas anidados en StateFlow
 typealias PlacedShipsMap = Map<ShipType, Ship>
 
-class ShipPlacementViewModel(
-    private val engine: NavalEngine = NavalEngine(),
-    private val cpuOpponent: CpuOpponent = CpuOpponent()
-) : ViewModel() {
-
-    private val _board = MutableStateFlow(Board())
-    val board: StateFlow<Board> = _board.asStateFlow()
-
+class ShipPlacementViewModel(private val session: GameSession = GameSession.preview()) : ViewModel() {
+    val state = session.state
+    val busy = session.busy
+    val error = session.error
+    val storageError = session.storageError
+    val board = state.map { it?.getBoard(session.playerId) ?: Board() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, state.value?.getBoard(session.playerId) ?: Board())
+    val placedShips = board.map { b -> b.ships.associateBy { it.type } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, board.value.ships.associateBy { it.type })
     private val _selectedShipType = MutableStateFlow<ShipType?>(ShipType.CARRIER)
-    val selectedShipType: StateFlow<ShipType?> = _selectedShipType.asStateFlow()
-
+    val selectedShipType = _selectedShipType.asStateFlow()
     private val _currentOrientation = MutableStateFlow(Orientation.HORIZONTAL)
-    val currentOrientation: StateFlow<Orientation> = _currentOrientation.asStateFlow()
+    val currentOrientation = _currentOrientation.asStateFlow()
 
-    // Usando el alias PlacedShipsMap, StateFlow recibe exactamente UN parámetro de tipo
-    private val _placedShips = MutableStateFlow<PlacedShipsMap>(emptyMap())
-    val placedShips: StateFlow<PlacedShipsMap> = _placedShips.asStateFlow()
-
-    fun setOrientation(orientation: Orientation) {
-        _currentOrientation.value = orientation
-    }
-
-    fun selectShipType(type: ShipType) {
-        _selectedShipType.value = type
-    }
-
-    fun placeShip(start: Coordinate): Boolean {
-        val type = _selectedShipType.value ?: return false
-        val orientation = _currentOrientation.value
-
-        val tempShip = Ship(id = type.name.lowercase(), type = type, orientation = orientation)
-        if (!engine.validateShipPlacement(_board.value, tempShip, start)) {
-            return false
+    fun setOrientation(orientation: Orientation) { _currentOrientation.value = orientation }
+    fun selectShipType(type: ShipType) { _selectedShipType.value = type }
+    fun startLocal(name: String) = viewModelScope.launch { session.startLocal(name) }
+    fun restore(gameId: String) = viewModelScope.launch { session.restore(gameId) }
+    fun placeShip(start: Coordinate) {
+        if (busy.value) return
+        val type = selectedShipType.value ?: return
+        val orientation = currentOrientation.value
+        viewModelScope.launch {
+            if (session.dispatch(GameAction.PlaceShip(session.playerId, type.name.lowercase(), type, start, orientation))) {
+                val ships = state.value?.getBoard(session.playerId)?.ships.orEmpty()
+                _selectedShipType.value = ShipType.entries.firstOrNull { t -> ships.none { it.type == t } }
+            }
         }
-
-        val coords = engine.calculateCoordinates(start, type.size, orientation)
-        val finalShip = tempShip.copy(positions = coords)
-
-        val updatedGrid = _board.value.grid.toMutableMap()
-        coords.forEach { c ->
-            updatedGrid[c] = updatedGrid[c]!!.copy(state = CellState.SHIP, shipId = finalShip.id)
-        }
-
-        _board.value = _board.value.copy(grid = updatedGrid, ships = _board.value.ships + finalShip)
-        _placedShips.value = _placedShips.value + (type to finalShip)
-
-        val remaining = ShipType.entries.firstOrNull { !_placedShips.value.containsKey(it) }
-        _selectedShipType.value = remaining
-
-        return true
     }
-
-    fun isPlacementComplete(): Boolean = _placedShips.value.size == 5
-
-    fun generateCpuBoard(): Board = cpuOpponent.generateCpuBoard()
+    fun removeShip(shipId: String) = viewModelScope.launch { session.dispatch(GameAction.RemoveShip(session.playerId, shipId)) }
+    fun isPlacementComplete() = state.value?.getBoard(session.playerId)?.isFleetComplete == true
+    fun confirmPlacement() = viewModelScope.launch { session.dispatch(GameAction.ConfirmPlacement(session.playerId)) }
 }
