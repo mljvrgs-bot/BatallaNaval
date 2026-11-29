@@ -1,44 +1,32 @@
 package com.caos.batallanaval.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.caos.batallanaval.domain.model.*
+import com.caos.batallanaval.ui.components.BoardView
+import com.caos.batallanaval.viewmodel.*
 
 @Composable
 fun HowToPlayScreen(onBack: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF090D16))
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Text("Manual de Batalla", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("1. Tablero y Barcos", fontWeight = FontWeight.Bold, color = Color.White)
-        Text("Ubica tus 5 barcos en la cuadrícula de 10x10 sin salirte ni superponerlos.", color = Color(0xFF94A3B8))
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("2. Combate por Turnos", fontWeight = FontWeight.Bold, color = Color.White)
-        Text("Selecciona una casilla del tablero oponente para disparar.", color = Color(0xFF94A3B8))
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("3. Mecánica Nueva Vida", fontWeight = FontWeight.Bold, color = Color.White)
-        Text("Si te destruyen tu último barco, podrás restaurar el tablero rival y volver a posicionar esa nave.", color = Color(0xFF94A3B8))
-
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-            Text("Volver")
-        }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Manual de batalla", style = MaterialTheme.typography.headlineSmall)
+        Text("Coloca cinco barcos en un tablero de 10 × 10, sin superponerlos. Orientación horizontal o vertical.")
+        ShipType.entries.forEach { Text("${it.displayName}: ${it.size} casillas") }
+        Text("Fichas de ataque", style = MaterialTheme.typography.titleLarge)
+        Text("Estándar: una casilla. Doble: dos casillas horizontales. Cruzado: centro y vecinos ortogonales. Las fichas se reponen al agotarse.")
+        Text("No repitas disparos, salvo una casilla restaurada por Reparación (regla provisional).")
+        Text("Mecánicas especiales", style = MaterialTheme.typography.titleLarge)
+        Text("Se sortean tres por partida. Cada jugador puede usar cada una una vez.")
+        SpecialMechanicType.entries.forEach { Text("${it.displayName}: ${it.description}") }
+        Text("Nueva Vida permite recuperar el último barco destruido y obliga al rival a reubicar su flota.")
+        Text("Comodines", style = MaterialTheme.typography.titleLarge)
+        Joker.getAll().forEach { Text("${it.name}: ${it.description}") }
+        Button(onClick = onBack) { Text("Volver") }
     }
 }

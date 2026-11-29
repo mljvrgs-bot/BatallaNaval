@@ -1,44 +1,29 @@
 package com.caos.batallanaval.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.caos.batallanaval.ui.components.GameResultCard
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.caos.batallanaval.domain.model.*
+import com.caos.batallanaval.ui.components.BoardView
+import com.caos.batallanaval.viewmodel.*
 
 @Composable
-fun ResultScreen(
-    onPlayAgain: () -> Unit,
-    onHome: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF090D16))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        GameResultCard(winner = "Jugador 1")
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Button(onClick = onPlayAgain, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("JUGAR DE NUEVO")
+fun ResultScreen(vm: ResultViewModel, onPlayAgain: () -> Unit, onHome: () -> Unit) {
+    val result by vm.result.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val match = result
+        if (match == null) Text("Cargando resultado…") else {
+            Text(if (match.won) "¡Victoria!" else "Derrota", style = MaterialTheme.typography.headlineLarge)
+            Text("Ganador: ${match.winnerName ?: "Sin ganador"}")
+            Text("Barcos propios a flote: ${match.remainingShips}")
+            Text("Barcos enemigos hundidos: ${match.enemyShipsSunk}")
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("VOLVER AL INICIO")
-        }
+        Button(onClick = onPlayAgain) { Text("Jugar de nuevo") }
+        OutlinedButton(onClick = onHome) { Text("Volver al inicio") }
     }
 }

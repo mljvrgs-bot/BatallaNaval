@@ -1,56 +1,42 @@
 package com.caos.batallanaval.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.caos.batallanaval.domain.model.*
+import com.caos.batallanaval.ui.components.BoardView
+import com.caos.batallanaval.viewmodel.*
 
 @Composable
-fun NewLifeScreen(
-    recoveredShipName: String,
-    onAcceptMechanic: () -> Unit,
-    onDecline: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF1E1B4B))
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("¡MECÁNICA ACTIVADA!", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFFA78BFA))
-        Text("NUEVA VIDA", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF312E81)),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Tu último barco ha sido destruido, pero puedes desplegar la habilidad especial para reiniciar el tablero oponente y reubicar tu:", color = Color(0xFFE0E7FF), fontSize = 14.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("• Barco a recuperar: $recoveredShipName", fontWeight = FontWeight.Bold, color = Color(0xFFFDE047))
-            }
-        }
-
-        Button(
-            onClick = onAcceptMechanic,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C3AED)),
-            modifier = Modifier.fillMaxWidth().height(56.dp)
-        ) {
-            Text("REUBICAR BARCO Y CONTINUAR", color = Color.White)
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        TextButton(onClick = onDecline) {
-            Text("Rendirse y finalizar", color = Color(0xFF9CA3AF))
-        }
+fun NewLifeScreen(vm: NewLifeViewModel, onExit: () -> Unit, onResumeCpu: () -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
+    val error by vm.error.collectAsStateWithLifecycle()
+    val storageError by vm.storageError.collectAsStateWithLifecycle()
+    val orientation by vm.orientation.collectAsStateWithLifecycle()
+    val s = state ?: return
+    val pending = s.pendingRecovery ?: return
+    val player = s.players.values.firstOrNull { !it.isCpu } ?: return
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Nueva Vida", style = MaterialTheme.typography.headlineSmall)
+        if (pending.playerId == player.id) {
+            Text("Barco recuperable: ${pending.ship.type.displayName} (${pending.ship.size} casillas)")
+            if (!pending.isActivated) {
+                Text("Recupera tu último barco. El rival deberá reubicar su flota.")
+                Button(onClick = { vm.accept() }, enabled = !busy) { Text("Activar Nueva Vida") }
+                OutlinedButton(onClick = { vm.decline() }, enabled = !busy) { Text("Aceptar derrota") }
+            } else if (!pending.recoveredShipPlaced) {
+                Orientation.entries.forEach { value -> FilterChip(selected = orientation == value, onClick = { vm.setOrientation(value) }, enabled = !busy, label = { Text(if (value == Orientation.HORIZONTAL) "Horizontal" else "Vertical") }) }
+                s.getBoard(player.id)?.let { BoardView(it, enabled = !busy, onCellClick = { coord -> vm.recover(coord) }) }
+            } else Text("Barco recuperado. Esperando al rival.")
+        } else Text("El rival está recuperando su barco.")
+        GameFeedback(error, storageError, busy)
+        if (!busy && (pending.recoveredShipPlaced || pending.playerId != player.id)) OutlinedButton(onClick = onResumeCpu) { Text("Reanudar CPU") }
+        OutlinedButton(onClick = onExit, enabled = !busy) { Text("Salir y conservar partida") }
     }
 }
