@@ -1,16 +1,17 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.android)
 }
 
 android {
-    namespace = "com.example.navalprotocol"
+    namespace = "com.caos.batallanaval"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.navalprotocol"
+        applicationId = "com.caos.batallanaval"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -22,8 +23,7 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
@@ -34,11 +34,12 @@ android {
     buildFeatures {
         compose = true
     }
+    kotlinOptions {
+        jvmTarget = "11"
+    }
 }
 
 dependencies {
-    implementation("androidx.navigation:navigation-compose:2.9.8")
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -54,4 +55,17 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Navegación entre pantallas
+    implementation(libs.androidx.navigation.compose)
+
+// Integración de ViewModel con Compose
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+// Recolección de estados Lifecycle-aware
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    // Dependencias de Room
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    annotationProcessor("androidx.room:room-compiler:$roomVersion")
 }

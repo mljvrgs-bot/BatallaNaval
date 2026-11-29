@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Naval Protocol"
+rootProject.name = "BatallaNaval"
 include(":app")
