@@ -1,6 +1,6 @@
 package com.caos.batallanaval.data.repository
 
-import com.caos.batallanaval.data.remote.firebase.FirebaseLobbyService
+import com.caos.batallanaval.data.remote.FirebaseLobbyService
 import com.caos.batallanaval.domain.repository.OnlineLobbyRepository
 
 class OnlineLobbyRepositoryImpl(
