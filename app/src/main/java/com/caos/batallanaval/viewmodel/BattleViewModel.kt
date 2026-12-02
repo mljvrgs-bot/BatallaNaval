@@ -1,16 +1,20 @@
 package com.caos.batallanaval.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.caos.batallanaval.data.remote.FirebaseSocialService
 import com.caos.batallanaval.domain.engine.AttackResult
 import com.caos.batallanaval.domain.engine.CpuOpponent
 import com.caos.batallanaval.domain.engine.NavalEngine
 import com.caos.batallanaval.domain.model.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class BattleViewModel(
     private val engine: NavalEngine = NavalEngine(),
-    private val cpuOpponent: CpuOpponent = CpuOpponent()
+    private val cpuOpponent: CpuOpponent = CpuOpponent(),
+    private val socialService: FirebaseSocialService = FirebaseSocialService()
 ) : ViewModel() {
 
     private val _playerBoard = MutableStateFlow(Board())
@@ -40,6 +44,12 @@ class BattleViewModel(
     fun initMatch(playerBoard: Board, cpuBoard: Board) {
         _playerBoard.value = playerBoard
         _opponentBoard.value = cpuBoard
+        _isPlayerTurn.value = true
+        _lastSunkShip.value = null
+        _hasNewLifeAvailable.value = true
+        _triggerNewLifeEvent.value = false
+        _isGameOver.value = false
+        _winner.value = null
     }
 
     fun attackOpponent(coord: Coordinate) {
@@ -53,6 +63,10 @@ class BattleViewModel(
         if (_opponentBoard.value.ships.all { it.isSunk }) {
             _isGameOver.value = true
             _winner.value = "Jugador 1"
+            val score = calculateMatchScore(won = true)
+            viewModelScope.launch {
+                socialService.recordMatchResult(won = true, score = score)
+            }
             return
         }
 
@@ -78,6 +92,10 @@ class BattleViewModel(
             } else {
                 _isGameOver.value = true
                 _winner.value = "CPU"
+                val score = calculateMatchScore(won = false)
+                viewModelScope.launch {
+                    socialService.recordMatchResult(won = false, score = score)
+                }
             }
             return
         }
@@ -88,5 +106,14 @@ class BattleViewModel(
     fun consumeNewLifeEvent() {
         _triggerNewLifeEvent.value = false
         _hasNewLifeAvailable.value = false
+    }
+
+    private fun calculateMatchScore(won: Boolean): Int {
+        val enemyHits = _opponentBoard.value.grid.values.count {
+            it.state == CellState.HIT || it.state == CellState.SUNK_SHIP
+        }
+        val survivingShips = _playerBoard.value.ships.count { !it.isSunk }
+        val baseScore = (enemyHits * 50) + (survivingShips * 100)
+        return if (won) baseScore + 500 else baseScore
     }
 }

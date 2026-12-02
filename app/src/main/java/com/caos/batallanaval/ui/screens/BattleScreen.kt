@@ -16,7 +16,7 @@ import com.caos.batallanaval.viewmodel.BattleViewModel
 
 @Composable
 fun BattleScreen(
-    viewModel: BattleViewModel = remember { BattleViewModel() },
+    viewModel: BattleViewModel,
     onTriggerNewLife: () -> Unit,
     onGameOver: () -> Unit
 ) {
