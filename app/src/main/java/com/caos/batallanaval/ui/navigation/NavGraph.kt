@@ -10,12 +10,16 @@ import androidx.navigation.compose.composable
 import com.caos.batallanaval.ui.screens.*
 import com.caos.batallanaval.viewmodel.AuthViewModel
 import com.caos.batallanaval.viewmodel.BattleViewModel
+import com.caos.batallanaval.viewmodel.LobbyViewModel
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
 fun NavGraph(navController: NavHostController) {
     val authViewModel: AuthViewModel = viewModel()
     val battleViewModel: BattleViewModel = viewModel()
+    val lobbyViewModel: LobbyViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsState()
+    val activeRoom by lobbyViewModel.activeRoom.collectAsState()
 
     val startDestination = if (authState.isAuthenticated) Routes.HOME else Routes.LOGIN
 
@@ -47,7 +51,10 @@ fun NavGraph(navController: NavHostController) {
         // --- Menú Principal ---
         composable(Routes.HOME) {
             HomeScreen(
-                onStartGame = { navController.navigate(Routes.GAME_MODE) },
+                onStartGame = {
+                    lobbyViewModel.resetLobbyState()
+                    navController.navigate(Routes.GAME_MODE)
+                },
                 onHowToPlay = { navController.navigate(Routes.HOW_TO_PLAY) },
                 onNavigateToProfile = { navController.navigate(Routes.PROFILE) },
                 onNavigateToLeaderboard = { navController.navigate(Routes.LEADERBOARD) },
@@ -56,25 +63,46 @@ fun NavGraph(navController: NavHostController) {
             )
         }
 
-        // --- Flujo de Juego (Parte A) ---
+        // --- Flujo de Juego ---
         composable(Routes.HOW_TO_PLAY) {
             HowToPlayScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.GAME_MODE) {
             GameModeScreen(
-                onSelectLocal = { navController.navigate(Routes.SHIP_PLACEMENT) },
-                onSelectOnline = { navController.navigate(Routes.INVITE_CODE) }
+                onSelectLocal = {
+                    lobbyViewModel.resetLobbyState()
+                    navController.navigate(Routes.SHIP_PLACEMENT)
+                },
+                onSelectOnline = {
+                    lobbyViewModel.resetLobbyState()
+                    navController.navigate(Routes.INVITE_CODE)
+                }
             )
         }
         composable(Routes.INVITE_CODE) {
             InviteCodeScreen(
+                viewModel = lobbyViewModel,
                 onConnected = { navController.navigate(Routes.SHIP_PLACEMENT) }
             )
         }
         composable(Routes.SHIP_PLACEMENT) {
             ShipPlacementScreen(
                 onPlacementComplete = { playerBoard, cpuBoard ->
-                    battleViewModel.initMatch(playerBoard, cpuBoard)
+                    val room = activeRoom
+                    val currentUid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+                    if (room != null && room.roomCode.isNotBlank()) {
+                        val isHost = room.hostId == currentUid
+                        val opponentId = if (isHost) room.guestId else room.hostId
+                        battleViewModel.initOnlineMatch(
+                            roomCode = room.roomCode,
+                            playerBoard = playerBoard,
+                            isHost = isHost,
+                            opponentId = opponentId,
+                            sharedMechanics = room.selectedMechanics
+                        )
+                    } else {
+                        battleViewModel.initMatch(playerBoard, cpuBoard)
+                    }
                     navController.navigate(Routes.BATTLE)
                 }
             )
@@ -95,12 +123,18 @@ fun NavGraph(navController: NavHostController) {
         }
         composable(Routes.RESULT) {
             ResultScreen(
-                onPlayAgain = { navController.navigate(Routes.GAME_MODE) },
-                onHome = { navController.navigate(Routes.HOME) }
+                onPlayAgain = {
+                    lobbyViewModel.resetLobbyState()
+                    navController.navigate(Routes.GAME_MODE)
+                },
+                onHome = {
+                    lobbyViewModel.resetLobbyState()
+                    navController.navigate(Routes.HOME)
+                }
             )
         }
 
-        // --- Comunidad, Estadísticas y Ajustes (Parte B) ---
+        // --- Comunidad, Estadísticas y Ajustes ---
         composable(Routes.PROFILE) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
