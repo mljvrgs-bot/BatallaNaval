@@ -11,7 +11,7 @@ data class UserProfile(
     val dailyScore: Int = 0
 ) {
     val winRatePercentage: Int
-        get() = if (gamesPlayed == 0) 0 else ((wins.toFloat() / gamesPlayed) * 100).toInt()
+        get() = if (gamesPlayed == 0) 0 else ((wins.toDouble() / gamesPlayed) * 100).toInt()
 }
 
 data class MatchRecord(
@@ -30,3 +30,16 @@ data class AppNotification(
     val roomCode: String? = null,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+data class DailyChallenge(
+    val id: String = "",
+    val title: String = "",
+    val description: String = "",
+    val targetProgress: Int = 1,
+    val currentProgress: Int = 0,
+    val rewardPoints: Int = 200,
+    val isClaimed: Boolean = false
+) {
+    val isCompleted: Boolean
+        get() = currentProgress >= targetProgress
+}

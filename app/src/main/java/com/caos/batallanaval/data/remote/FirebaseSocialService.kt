@@ -1,6 +1,7 @@
 package com.caos.batallanaval.data.remote
 
 import com.caos.batallanaval.domain.model.AppNotification
+import com.caos.batallanaval.domain.model.DailyChallenge
 import com.caos.batallanaval.domain.model.MatchRecord
 import com.caos.batallanaval.domain.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
@@ -87,6 +88,102 @@ class FirebaseSocialService(
             title = if (won) "Victoria naval" else "Partida finalizada",
             message = "Run #$updatedGames completada con $score pts."
         )
+
+        updateDailyChallengesProgress(uid = uid, won = won, score = score)
+    }
+
+    fun observeDailyChallenges(): Flow<List<DailyChallenge>> = callbackFlow {
+        val uid = currentUid ?: run { trySend(emptyList()); close(); return@callbackFlow }
+        val ref = database.reference.child("daily_challenges").child(todayKey()).child(uid)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (!snapshot.exists()) {
+                    val defaults = mapOf(
+                        "play_2" to DailyChallenge(
+                            id = "play_2",
+                            title = "Patrulla Activa",
+                            description = "Completa 2 partidas hoy",
+                            targetProgress = 2,
+                            currentProgress = 0,
+                            rewardPoints = 150
+                        ),
+                        "win_1" to DailyChallenge(
+                            id = "win_1",
+                            title = "Primera Victoria",
+                            description = "Gana 1 batalla naval hoy",
+                            targetProgress = 1,
+                            currentProgress = 0,
+                            rewardPoints = 250
+                        ),
+                        "score_600" to DailyChallenge(
+                            id = "score_600",
+                            title = "Estratega Letal",
+                            description = "Alcanza 600 pts en una partida",
+                            targetProgress = 600,
+                            currentProgress = 0,
+                            rewardPoints = 300
+                        )
+                    )
+                    ref.setValue(defaults)
+                    trySend(defaults.values.toList())
+                } else {
+                    val list = snapshot.children.mapNotNull { it.getValue(DailyChallenge::class.java) }
+                    trySend(list)
+                }
+            }
+            override fun onCancelled(error: DatabaseError) { close(error.toException()) }
+        }
+        ref.addValueEventListener(listener)
+        awaitClose { ref.removeEventListener(listener) }
+    }
+
+    private suspend fun updateDailyChallengesProgress(uid: String, won: Boolean, score: Int) {
+        val ref = database.reference.child("daily_challenges").child(todayKey()).child(uid)
+        val snap = ref.get().await()
+        if (!snap.exists()) return
+
+        snap.children.forEach { child ->
+            val challenge = child.getValue(DailyChallenge::class.java) ?: return@forEach
+            if (challenge.isCompleted) return@forEach
+
+            val newProgress = when (challenge.id) {
+                "play_2" -> (challenge.currentProgress + 1).coerceAtMost(challenge.targetProgress)
+                "win_1" -> if (won) 1 else challenge.currentProgress
+                "score_600" -> maxOf(challenge.currentProgress, score).coerceAtMost(challenge.targetProgress)
+                else -> challenge.currentProgress
+            }
+
+            if (newProgress != challenge.currentProgress) {
+                child.ref.child("currentProgress").setValue(newProgress).await()
+                if (newProgress >= challenge.targetProgress) {
+                    pushNotification(
+                        uid = uid,
+                        title = "Desafío diario completado",
+                        message = "Completaste '${challenge.title}'. Reclama +${challenge.rewardPoints} pts."
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun claimDailyChallengeReward(challengeId: String) {
+        val uid = currentUid ?: return
+        val challengeRef = database.reference.child("daily_challenges").child(todayKey()).child(uid).child(challengeId)
+        val challenge = challengeRef.get().await().getValue(DailyChallenge::class.java) ?: return
+        if (!challenge.isCompleted || challenge.isClaimed) return
+
+        challengeRef.child("isClaimed").setValue(true).await()
+
+        val userRef = database.reference.child("users").child(uid)
+        val user = userRef.get().await().getValue(UserProfile::class.java) ?: return
+        val updatedUser = user.copy(
+            dailyScore = user.dailyScore + challenge.rewardPoints,
+            bestScore = maxOf(user.bestScore, user.dailyScore + challenge.rewardPoints)
+        )
+        userRef.setValue(updatedUser).await()
+        database.reference.child("daily_leaderboards").child(todayKey()).child(uid)
+            .setValue(updatedUser).await()
     }
 
     fun observeGlobalLeaderboard(): Flow<List<UserProfile>> = callbackFlow {

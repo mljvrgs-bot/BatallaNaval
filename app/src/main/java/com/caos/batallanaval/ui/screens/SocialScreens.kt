@@ -25,6 +25,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.caos.batallanaval.data.remote.FirebaseSocialService
 import com.caos.batallanaval.domain.model.AppNotification
+import com.caos.batallanaval.domain.model.DailyChallenge
 import com.caos.batallanaval.domain.model.MatchRecord
 import com.caos.batallanaval.domain.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
@@ -56,8 +57,15 @@ class SocialViewModel(
     val dailyRanking: StateFlow<List<UserProfile>> = service.observeDailyLeaderboard()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val dailyChallenges: StateFlow<List<DailyChallenge>> = service.observeDailyChallenges()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val notifications: StateFlow<List<AppNotification>> = service.observeNotifications()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun claimChallenge(challengeId: String) {
+        viewModelScope.launch { service.claimDailyChallengeReward(challengeId) }
+    }
 
     fun markAllNotificationsAsRead() {
         viewModelScope.launch { service.markAllNotificationsAsRead() }
@@ -161,12 +169,12 @@ fun LeaderboardScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     val globalList by viewModel.globalRanking.collectAsState()
     val dailyList by viewModel.dailyRanking.collectAsState()
-    val activeList = if (selectedTab == 0) globalList else dailyList
+    val challenges by viewModel.dailyChallenges.collectAsState()
 
     Column(modifier = Modifier.fillMaxSize().background(DarkBg)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(20.dp)) {
             Text("<", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable { onBack() }.padding(end = 16.dp))
-            Text("Ranking", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+            Text("Ranking y Desafíos", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
         }
 
         TabRow(
@@ -177,23 +185,69 @@ fun LeaderboardScreen(
         ) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Global", color = if (selectedTab == 0) GoldAccent else SubtleGray) })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Diario", color = if (selectedTab == 1) GoldAccent else SubtleGray) })
+            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Desafíos", color = if (selectedTab == 2) GoldAccent else SubtleGray) })
         }
 
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(activeList) { index, player ->
-                val isCurrentUser = player.uid == viewModel.currentUserId
-                val points = if (selectedTab == 0) player.bestScore else player.dailyScore
+        if (selectedTab == 2) {
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                items(challenges) { challenge ->
+                    Surface(
+                        color = CardBg,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (challenge.isCompleted && !challenge.isClaimed) GoldAccent else BorderBlue),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text(challenge.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("+${challenge.rewardPoints} pts", color = GoldAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(challenge.description, color = SubtleGray, fontSize = 13.sp)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LinearProgressIndicator(
+                                progress = { (challenge.currentProgress.toFloat() / challenge.targetProgress.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                color = GoldAccent,
+                                trackColor = BorderBlue,
+                                modifier = Modifier.fillMaxWidth().height(6.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text("${challenge.currentProgress}/${challenge.targetProgress}", color = SubtleGray, fontSize = 12.sp)
+                                if (challenge.isClaimed) {
+                                    Text("RECLAMADO", color = Color(0xFF22C55E), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                } else if (challenge.isCompleted) {
+                                    Button(
+                                        onClick = { viewModel.claimChallenge(challenge.id) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent),
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
+                                    ) {
+                                        Text("RECLAMAR", color = DarkBg, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            val activeList = if (selectedTab == 0) globalList else dailyList
+            LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(activeList) { index, player ->
+                    val isCurrentUser = player.uid == viewModel.currentUserId
+                    val points = if (selectedTab == 0) player.bestScore else player.dailyScore
 
-                Surface(
-                    color = if (isCurrentUser) Color(0xFF172554) else CardBg,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, if (isCurrentUser) GoldAccent else BorderBlue),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
-                        Text("#${index + 1}", color = if (index < 3 || isCurrentUser) GoldAccent else SubtleGray, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
-                        Text(player.captainName.ifBlank { "Capitán" }, color = if (isCurrentUser) GoldAccent else Color.White, fontWeight = if (isCurrentUser) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                        Text("$points pts", color = if (isCurrentUser) SubtleGray else Color.White, fontWeight = FontWeight.Medium)
+                    Surface(
+                        color = if (isCurrentUser) Color(0xFF172554) else CardBg,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (isCurrentUser) GoldAccent else BorderBlue),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
+                            Text("#${index + 1}", color = if (index < 3 || isCurrentUser) GoldAccent else SubtleGray, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp))
+                            Text(player.captainName.ifBlank { "Capitán" }, color = if (isCurrentUser) GoldAccent else Color.White, fontWeight = if (isCurrentUser) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+                            Text("$points pts", color = if (isCurrentUser) SubtleGray else Color.White, fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             }
