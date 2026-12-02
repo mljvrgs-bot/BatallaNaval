@@ -1,3 +1,24 @@
 <resources>
-    <string name="app_name">BatallaNaval</string>
+    <string name="app_name">Naval Protocol</string>
+    <string name="subtitle_roguelike">Batalla naval roguelike</string>
+    <string name="btn_start">Iniciar</string>
+    <string name="btn_how_to_play">Cómo jugar</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nav_ranking">Ranking</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="nav_notifications">Notificaciones</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_in_app_notifications">Notificaciones en la app</string>
+    <string name="settings_sound">Sonido</string>
+    <string name="settings_logout">Cerrar sesión</string>
+    <string name="mode_title">Modo de juego</string>
+    <string name="mode_local">Modo Local (vs CPU)</string>
+    <string name="mode_online">Modo Online</string>
+    <string name="placement_title">DESPLIEGUE FLOTA</string>
+    <string name="placement_confirm">CONFIRMAR Y COMBATIR</string>
+    <string name="battle_your_turn">TU TURNO</string>
+    <string name="battle_enemy_turn">TURNO RIVAL</string>
+    <string name="result_victory">¡VICTORIA!</string>
+    <string name="result_defeat">DERROTA</string>
 </resources>

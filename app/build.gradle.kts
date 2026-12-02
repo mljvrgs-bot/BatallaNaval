@@ -86,4 +86,6 @@ dependencies {
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-database-ktx")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    //idioma
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }

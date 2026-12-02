@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Naval Protocol</string>
+    <string name="subtitle_roguelike">Roguelike battleship</string>
+    <string name="btn_start">Start</string>
+    <string name="btn_how_to_play">How to play</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_ranking">Ranking</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_in_app_notifications">In-app notifications</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_logout">Log out</string>
+    <string name="mode_title">Game mode</string>
+    <string name="mode_local">Local Mode (vs CPU)</string>
+    <string name="mode_online">Online Mode</string>
+    <string name="placement_title">FLEET DEPLOYMENT</string>
+    <string name="placement_confirm">CONFIRM AND BATTLE</string>
+    <string name="battle_your_turn">YOUR TURN</string>
+    <string name="battle_enemy_turn">ENEMY TURN</string>
+    <string name="result_victory">VICTORY!</string>
+    <string name="result_defeat">DEFEAT</string>
+</resources>
