@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "207290400758",
+    "project_id": "naval-protocol-7bde6",
+    "storage_bucket": "naval-protocol-7bde6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:207290400758:android:2279b491e2b4a9e13a51d7",
+        "android_client_info": {
+          "package_name": "com.caos.batallanaval"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCT-kR-sVvgtFseit1sXOEsiBzJR6Wgi8E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
