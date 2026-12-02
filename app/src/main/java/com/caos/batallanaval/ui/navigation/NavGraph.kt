@@ -115,8 +115,9 @@ fun NavGraph(navController: NavHostController) {
             )
         }
         composable(Routes.NEW_LIFE) {
+            val lastSunk by battleViewModel.lastSunkShip.collectAsState()
             NewLifeScreen(
-                recoveredShipName = "Último Barco Destruido",
+                recoveredShipName = lastSunk?.type?.displayName ?: "Navío Enemigo",
                 onAcceptMechanic = { navController.navigate(Routes.SHIP_PLACEMENT) },
                 onDecline = { navController.navigate(Routes.RESULT) }
             )
